@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Threat Detection System - Security Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/public/css/main.css">
+  <link rel="stylesheet" href="/public/css/components.css">
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <div class="title">🛡️ Threat Detection System</div>
+      <div class="status-indicator">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="status">Checking health...</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div id="loginBox" class="login-form">
+        <span id="loginStatus" class="login-status">Viewer mode</span>
+        <input id="adminEmail" class="login-input" type="email" placeholder="admin@threat.local" value="admin@threat.local">
+        <input id="adminPassword" class="login-input" type="password" placeholder="Password" value="admin123">
+        <button id="adminLoginBtn" type="button" class="btn btn-small btn-primary" onclick="window.adminLogin && window.adminLogin()">Login</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navigation -->
+  <nav>
+    <button class="nav-btn active" data-section="dashboard">📊 Dashboard</button>
+    <button class="nav-btn" data-section="urlscan">🔗 URL Scan</button>
+    <button class="nav-btn" data-section="filescan">📁 File Scan</button>
+    <button class="nav-btn" data-section="history">📜 History</button>
+    <button class="nav-btn" data-section="export">📄 Reports</button>
+  </nav>
+
+  <!-- Main Container -->
+  <div class="container">
+    <!-- Dashboard Section -->
+    <section id="dashboardSection" class="section active">
+      <div class="grid grid-4" style="margin-bottom: 1.5rem;">
+        <div class="dashboard-card">
+          <div class="dashboard-card-icon">📊</div>
+          <div class="dashboard-card-value" id="metric-total">0</div>
+          <div class="dashboard-card-label">Total Events</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-card-icon">⚠️</div>
+          <div class="dashboard-card-value" id="metric-anomalies">0</div>
+          <div class="dashboard-card-label">Anomalies</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-card-icon">🚨</div>
+          <div class="dashboard-card-value" id="metric-alerts">0</div>
+          <div class="dashboard-card-label">Active Alerts</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-card-icon">🕐</div>
+          <div class="dashboard-card-value" id="metric-recent">0</div>
+          <div class="dashboard-card-label">Last 24h</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <!-- Attack Types Chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Attack Types Distribution</div>
+            <button class="btn btn-small btn-secondary" onclick="window.refreshAll()">Refresh</button>
+          </div>
+          <div class="chart-container">
+            <canvas id="attackChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Alerts -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Active Alerts</div>
+            <button id="simulateAttackBtn" class="btn btn-small btn-danger">Simulate Attack</button>
+          </div>
+          <div id="alertsContainer"></div>
+        </div>
+
+        <!-- Traffic Logs -->
+        <div class="card" style="grid-column: 1 / -1;">
+          <div class="card-header">
+            <div class="card-title">Recent Traffic Events</div>
+            <button class="btn btn-small btn-secondary" onclick="window.refreshAll()">Refresh</button>
+          </div>
+          <div class="table-container">
+            <table class="traffic-table">
+              <thead>
+                <tr>
+                  <th>Source IP</th>
+                  <th>Port</th>
+                  <th>Type</th>
+                  <th>Risk Level</th>
+                  <th>Timestamp</th>
+                </tr>
+              </thead>
+              <tbody id="trafficBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- URL Scan Section -->
+    <section id="urlscanSection" class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">URL Threat Analysis</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Enter URL to Scan</label>
+            <input id="urlInput" class="form-input" type="text" placeholder="https://example.com/login">
+          </div>
+          <button id="scanUrlBtn" class="btn btn-primary">🔍 Scan URL</button>
+          <div id="urlResult" class="url-result" style="display: none;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">URL Scan History</div>
+          </div>
+          <div id="urlHistoryContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- File Scan Section -->
+    <section id="filescanSection" class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">File Threat Analysis</div>
+          </div>
+          <input id="fileInput" type="file" style="display: none;" accept="*/*">
+          <div id="fileUpload" class="file-upload">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">📁</div>
+            <div style="font-weight: 600; margin-bottom: 0.5rem;">Click or Drag & Drop to Upload</div>
+            <div style="font-size: 0.85rem; color: var(--text-secondary);">Max file size: 16MB</div>
+          </div>
+          <div id="fileResult"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">File Scan History</div>
+          </div>
+          <div id="fileHistoryContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- History Section -->
+    <section id="historySection" class="section">
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">URL Scan History</div>
+          </div>
+          <div id="urlHistoryContainer2"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">File Scan History</div>
+          </div>
+          <div id="fileHistoryContainer2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Export/Reports Section -->
+    <section id="exportSection" class="section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Security Reports & Exports</div>
+        </div>
+        <div class="export-options">
+          <button id="exportReportBtn" class="export-btn">
+            📄 Generate Security Report (PDF)
+          </button>
+          <button class="export-btn" onclick="window.print()">
+            🖨️ Print Dashboard
+          </button>
+        </div>
+        <div style="margin-top: 2rem;">
+          <h3 style="margin-bottom: 1rem;">Network Status</h3>
+          <button id="checkNetworkBtn" class="btn btn-primary">Check Network Status</button>
+          <div id="networkResult" class="network-status" style="margin-top: 1rem;"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Admin Rules Card (shown when logged in) -->
+  <div class="container" id="rulesCard" style="display: none;">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🔧 Detection Rules Configuration (Admin Only)</div>
+      </div>
+      
+      <div class="rules-section">
+        <div class="rules-section-title">Suspicious Keywords</div>
+        <textarea id="ruleKeywords" class="form-input form-textarea" placeholder="login, admin, panel, verify, bank, test, attack"></textarea>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+          Comma-separated list of suspicious keywords to detect in URLs
+        </div>
+      </div>
+
+      <div class="rules-section">
+        <div class="rules-section-title">High-Risk TLDs</div>
+        <textarea id="ruleTlds" class="form-input" style="min-height: 60px;" placeholder="tk, ru, cn, ga, ml"></textarea>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">
+          Comma-separated list of TLDs often used for spam/phishing
+        </div>
+      </div>
+
+      <div class="rules-input-group">
+        <div class="form-group">
+          <label class="form-label">Max URL Length</label>
+          <input id="ruleMaxLen" class="form-input" type="number" value="100">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Max Query Parameters</label>
+          <input id="ruleMaxParams" class="form-input" type="number" value="5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">High Risk Threshold</label>
+          <input id="ruleHighThreshold" class="form-input" type="number" value="8" min="0" max="10">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Medium Risk Threshold</label>
+          <input id="ruleMediumThreshold" class="form-input" type="number" value="4" min="0" max="10">
+        </div>
+      </div>
+
+      <button id="saveRulesBtn" class="btn btn-primary" style="margin-top: 1rem;">💾 Save Rules</button>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="/public/js/app.js"></script>
+</body>
+</html>

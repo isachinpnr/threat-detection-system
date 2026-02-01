@@ -1,0 +1,37 @@
+[build]
+  # Directory containing the frontend files
+  publish = "backend/public"
+  # Build command for Python/Flask
+  # Note: Flask apps need special handling on Netlify
+  command = "echo 'Frontend only - backend needs separate deployment'"
+
+[build.environment]
+  NODE_VERSION = "18"
+  PYTHON_VERSION = "3.11"
+
+# Note: Flask backend cannot run directly on Netlify
+# You need to deploy Flask backend separately (Railway, Render, PythonAnywhere, etc.)
+# Then update frontend API URLs to point to deployed backend
+
+# Redirect all API calls to external Flask backend
+# Update this URL to your deployed Flask backend URL
+[[redirects]]
+  from = "/api/*"
+  to = "https://your-flask-backend.railway.app/api/:splat"
+  status = 200
+  force = true
+
+# Serve static files from templates directory
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Headers for security
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-XSS-Protection = "1; mode=block"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
